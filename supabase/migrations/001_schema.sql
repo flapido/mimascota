@@ -59,11 +59,9 @@ create policy "reportes_public_read" on reportes
 create policy "reportes_owner_write" on reportes
   for all using (auth.uid() = user_id);
 
--- Índice geoespacial para búsquedas por cercanía
-create index if not exists reportes_location_idx
-  on reportes using gist (
-    st_point(lng, lat)::geography
-  );
+-- Índice simple para lat/lng
+create index if not exists reportes_lat_idx on reportes (lat);
+create index if not exists reportes_lng_idx on reportes (lng);
 
 -- =============================================
 -- TABLA: fotos
@@ -143,16 +141,20 @@ as $$
     and r.resuelto = false
     and r.tipo = p_tipo
     and r.especie = p_especie
-    and st_dwithin(
-      st_point(r.lng, r.lat)::geography,
-      st_point(p_lng, p_lat)::geography,
-      p_radio_km * 1000
+    and (
+      6371 * acos(
+        cos(radians(p_lat)) * cos(radians(r.lat)) *
+        cos(radians(r.lng) - radians(p_lng)) +
+        sin(radians(p_lat)) * sin(radians(r.lat))
+      )
+    ) <= p_radio_km
+  order by (
+    6371 * acos(
+      cos(radians(p_lat)) * cos(radians(r.lat)) *
+      cos(radians(r.lng) - radians(p_lng)) +
+      sin(radians(p_lat)) * sin(radians(r.lat))
     )
-  order by
-    st_distance(
-      st_point(r.lng, r.lat)::geography,
-      st_point(p_lng, p_lat)::geography
-    )
+  )
   limit 20;
 $$;
 

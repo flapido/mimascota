@@ -2,918 +2,627 @@
 <html lang="es">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
 <title>MiMascota 🐾</title>
-<meta name="description" content="Encontrá tu mascota perdida con inteligencia artificial">
-<meta name="theme-color" content="#1a1a2e">
+<meta name="theme-color" content="#1C1208">
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,300;0,9..144,600;1,9..144,300&family=DM+Sans:opsz,wght@9..40,400;9..40,500&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,400;0,9..144,700&family=DM+Sans:opsz,wght@9..40,400;9..40,500;9..40,600&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"/>
 <style>
-/* ── VARIABLES ── */
-:root {
-  --bg: #FAF8F4;
-  --surface: #FFFFFF;
-  --bark: #2C1810;
-  --bark2: #5C3D2E;
-  --sand: #C8A882;
-  --amber: #E8890A;
-  --amber-bg: #FFF4E0;
-  --teal: #0B7A6B;
-  --teal-bg: #E0F5F1;
-  --red: #C0392B;
-  --red-bg: #FDECEA;
-  --r: 14px;
-  --rs: 8px;
-  --shadow: 0 2px 16px rgba(44,24,16,.08);
-}
-* { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
-html, body { height: 100%; overflow: hidden; }
-body { font-family: 'DM Sans', sans-serif; background: var(--bg); color: var(--bark); display: flex; flex-direction: column; }
-
-/* ── TOPBAR ── */
-#topbar { background: var(--bark); padding: .75rem 1rem; display: flex; align-items: center; justify-content: space-between; flex-shrink: 0; z-index: 100; }
-.logo { font-family: 'Fraunces', serif; font-size: 1.25rem; color: #FAF8F4; }
-.logo span { color: var(--amber); }
-#user-area { display: flex; align-items: center; gap: 8px; }
-.avatar { width: 32px; height: 32px; border-radius: 50%; background: var(--amber); display: flex; align-items: center; justify-content: center; font-size: 13px; font-weight: 500; color: var(--bark); cursor: pointer; flex-shrink: 0; overflow: hidden; }
-.avatar img { width: 100%; height: 100%; object-fit: cover; }
-
-/* ── MAIN ── */
-#app { flex: 1; display: flex; flex-direction: column; overflow: hidden; }
-
-/* ── TABS ── */
-#tabs { display: flex; background: var(--bark); padding: 0 1rem .5rem; gap: 4px; flex-shrink: 0; }
-.tab { flex: 1; padding: 8px 4px; background: rgba(255,255,255,.08); border: none; border-radius: var(--rs); font-size: 12px; color: rgba(255,255,255,.6); cursor: pointer; font-family: 'DM Sans', sans-serif; transition: all .2s; display: flex; flex-direction: column; align-items: center; gap: 2px; }
-.tab .ti { font-size: 18px; line-height: 1; }
-.tab.active { background: var(--amber); color: var(--bark); font-weight: 500; }
-
-/* ── SCREENS ── */
-.screen { display: none; flex: 1; overflow-y: auto; flex-direction: column; }
-.screen.active { display: flex; }
-
-/* ── FEED ── */
-#screen-feed { padding: 1rem; gap: .75rem; }
-.feed-filters { display: flex; gap: 6px; overflow-x: auto; padding-bottom: 4px; flex-shrink: 0; }
-.feed-filters::-webkit-scrollbar { display: none; }
-.chip { padding: 6px 14px; border-radius: 99px; border: 1px solid var(--sand); background: transparent; font-size: 12px; white-space: nowrap; cursor: pointer; color: var(--bark2); font-family: 'DM Sans', sans-serif; transition: all .15s; }
-.chip.active { background: var(--bark); color: #FAF8F4; border-color: var(--bark); }
-.cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(160px, 1fr)); gap: 12px; }
-.card { background: var(--surface); border-radius: var(--r); overflow: hidden; box-shadow: var(--shadow); cursor: pointer; transition: transform .2s; border: 1px solid rgba(200,168,130,.2); }
-.card:hover { transform: translateY(-2px); }
-.card-img { height: 140px; background: #f0ebe3; display: flex; align-items: center; justify-content: center; font-size: 48px; overflow: hidden; position: relative; }
-.card-img img { width: 100%; height: 100%; object-fit: cover; }
-.card-badge { position: absolute; top: 8px; left: 8px; font-size: 10px; font-weight: 500; padding: 2px 8px; border-radius: 99px; }
-.lost-badge { background: var(--red-bg); color: var(--red); }
-.found-badge { background: var(--teal-bg); color: var(--teal); }
-.card-body { padding: .625rem .75rem; }
-.card-name { font-family: 'Fraunces', serif; font-size: .95rem; margin-bottom: 2px; }
-.card-meta { font-size: 11px; color: var(--bark2); }
-
-/* ── MAPA ── */
-#screen-map { padding: 0; }
-#map { width: 100%; height: 100%; min-height: 400px; }
-.leaflet-container { font-family: 'DM Sans', sans-serif !important; }
-
-/* ── REPORTAR ── */
-#screen-report { padding: 1rem; gap: 1rem; }
-.mode-selector { display: flex; gap: 10px; }
-.mode-btn { flex: 1; padding: 1rem; border-radius: var(--r); border: 2px solid transparent; background: var(--surface); cursor: pointer; text-align: center; transition: all .2s; font-family: 'DM Sans', sans-serif; }
-.mode-btn .mi { font-size: 28px; display: block; margin-bottom: 6px; }
-.mode-btn .ml { font-size: 14px; font-weight: 500; color: var(--bark); }
-.mode-btn .ms { font-size: 11px; color: var(--bark2); margin-top: 2px; }
-.mode-btn.sel-lost { border-color: var(--red); background: var(--red-bg); }
-.mode-btn.sel-found { border-color: var(--teal); background: var(--teal-bg); }
-.drop-zone { border: 2px dashed var(--sand); border-radius: var(--r); padding: 1.5rem 1rem; text-align: center; cursor: pointer; transition: background .2s; }
-.drop-zone:hover { background: #f5f0e8; }
-.drop-zone.loaded { border-style: solid; border-color: var(--amber); padding: 0; overflow: hidden; }
-.drop-zone.loaded img { width: 100%; max-height: 200px; object-fit: cover; display: block; }
-.drop-zone.loaded .dz-hint { padding: 6px; font-size: 11px; color: var(--bark2); }
-.field-lbl { font-size: 12px; color: var(--bark2); margin-bottom: 6px; font-weight: 500; }
-.range-wrap { display: flex; align-items: center; gap: 10px; }
-.range-wrap input { flex: 1; accent-color: var(--amber); }
-.range-val { font-size: 13px; font-weight: 500; min-width: 42px; text-align: right; }
-.submit-btn { width: 100%; padding: 14px; border: none; border-radius: 99px; font-size: 15px; font-weight: 500; cursor: pointer; font-family: 'DM Sans', sans-serif; transition: opacity .15s; }
-.submit-btn:disabled { opacity: .5; cursor: not-allowed; }
-.btn-lost { background: var(--red); color: #fff; }
-.btn-found { background: var(--teal); color: #fff; }
-.btn-neutral { background: var(--bark); color: #FAF8F4; }
-
-/* ── CHAT ── */
-#screen-chat { gap: 0; }
-.chat-list { flex: 1; overflow-y: auto; padding: 1rem; display: flex; flex-direction: column; gap: 10px; }
-.chat-item { background: var(--surface); border-radius: var(--r); padding: .875rem 1rem; display: flex; gap: 12px; align-items: center; cursor: pointer; box-shadow: var(--shadow); transition: transform .15s; }
-.chat-item:hover { transform: translateX(2px); }
-.chat-thumb { width: 48px; height: 48px; border-radius: 10px; background: #f0ebe3; display: flex; align-items: center; justify-content: center; font-size: 24px; flex-shrink: 0; overflow: hidden; }
-.chat-thumb img { width: 100%; height: 100%; object-fit: cover; }
-.chat-info { flex: 1; min-width: 0; }
-.chat-name { font-size: 14px; font-weight: 500; margin-bottom: 2px; }
-.chat-preview { font-size: 12px; color: var(--bark2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.chat-time { font-size: 11px; color: var(--bark2); }
-.unread-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--amber); flex-shrink: 0; }
-
-/* ── CHAT ROOM ── */
-#chat-room { display: none; flex-direction: column; height: 100%; background: var(--bg); }
-#chat-room.open { display: flex; }
-.chat-header { background: var(--surface); padding: .875rem 1rem; display: flex; align-items: center; gap: 10px; border-bottom: 1px solid rgba(200,168,130,.2); flex-shrink: 0; }
-.back-btn { background: none; border: none; font-size: 20px; cursor: pointer; color: var(--bark); padding: 0 4px; }
-.chat-messages { flex: 1; overflow-y: auto; padding: 1rem; display: flex; flex-direction: column; gap: 8px; }
-.msg { max-width: 75%; padding: 10px 14px; border-radius: 18px; font-size: 14px; line-height: 1.4; }
-.msg.mine { background: var(--amber); color: var(--bark); align-self: flex-end; border-bottom-right-radius: 4px; }
-.msg.theirs { background: var(--surface); color: var(--bark); align-self: flex-start; border-bottom-left-radius: 4px; box-shadow: var(--shadow); }
-.msg-time { font-size: 10px; opacity: .6; margin-top: 3px; }
-.chat-input-bar { background: var(--surface); padding: .75rem 1rem; display: flex; gap: 8px; align-items: center; border-top: 1px solid rgba(200,168,130,.2); flex-shrink: 0; }
-.chat-input-bar input { flex: 1; border: 1px solid rgba(200,168,130,.4); border-radius: 99px; padding: 10px 16px; font-size: 14px; font-family: 'DM Sans', sans-serif; background: var(--bg); color: var(--bark); outline: none; }
-.chat-input-bar input:focus { border-color: var(--amber); }
-.send-btn { width: 40px; height: 40px; border-radius: 50%; background: var(--amber); border: none; cursor: pointer; font-size: 18px; display: flex; align-items: center; justify-content: center; flex-shrink: 0; }
-
-/* ── MODAL ── */
-.overlay { position: fixed; inset: 0; background: rgba(0,0,0,.5); z-index: 300; display: flex; align-items: flex-end; justify-content: center; }
-.overlay.hidden { display: none; }
-.sheet { background: var(--bg); border-radius: 20px 20px 0 0; width: 100%; max-width: 520px; max-height: 92vh; overflow-y: auto; padding: 1.25rem; animation: up .3s cubic-bezier(.34,1.56,.64,1); position: relative; }
-@keyframes up { from { transform: translateY(30px); opacity: 0; } to { transform: translateY(0); opacity: 1; } }
-.sheet-handle { width: 36px; height: 4px; background: var(--sand); border-radius: 99px; margin: 0 auto 1rem; }
-.sheet-title { font-family: 'Fraunces', serif; font-size: 1.3rem; margin-bottom: .25rem; }
-.sheet-sub { font-size: 13px; color: var(--bark2); margin-bottom: 1.25rem; }
-.close-x { position: absolute; top: 1rem; right: 1rem; background: rgba(0,0,0,.06); border: none; border-radius: 50%; width: 30px; height: 30px; font-size: 14px; cursor: pointer; display: flex; align-items: center; justify-content: center; color: var(--bark); }
-.info-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 1rem; }
-.info-box { background: rgba(200,168,130,.12); border-radius: var(--rs); padding: .75rem; }
-.info-box .il { font-size: 10px; text-transform: uppercase; letter-spacing: .5px; color: var(--bark2); margin-bottom: 3px; }
-.info-box .iv { font-size: 13px; font-weight: 500; }
-.tag-row { display: flex; flex-wrap: wrap; gap: 5px; margin-bottom: 1rem; }
-.tag { background: var(--amber-bg); color: var(--bark); font-size: 11px; padding: 3px 10px; border-radius: 99px; }
-.match-section { background: rgba(200,168,130,.1); border-radius: var(--r); padding: 1rem; margin-bottom: 1rem; }
-.match-item { display: flex; align-items: center; gap: 10px; padding: 8px 0; border-bottom: 1px solid rgba(200,168,130,.2); cursor: pointer; }
-.match-item:last-child { border-bottom: none; }
-.match-thumb { width: 40px; height: 40px; border-radius: 8px; background: #f0ebe3; display: flex; align-items: center; justify-content: center; font-size: 20px; overflow: hidden; flex-shrink: 0; }
-.match-thumb img { width: 100%; height: 100%; object-fit: cover; }
-.match-score { font-size: 12px; font-weight: 500; color: var(--teal); }
-.action-btn { width: 100%; padding: 13px; border: none; border-radius: 99px; font-size: 14px; font-weight: 500; cursor: pointer; font-family: 'DM Sans', sans-serif; margin-bottom: 8px; }
-.btn-chat { background: var(--amber); color: var(--bark); }
-.btn-share { background: var(--surface); color: var(--bark); border: 1px solid rgba(200,168,130,.4); }
-
-/* ── AUTH ── */
-#auth-overlay { position: fixed; inset: 0; background: var(--bark); z-index: 500; display: flex; align-items: center; justify-content: center; padding: 1.5rem; }
-#auth-overlay.hidden { display: none; }
-.auth-box { background: var(--bg); border-radius: 20px; padding: 2rem; width: 100%; max-width: 380px; }
-.auth-logo { font-family: 'Fraunces', serif; font-size: 2rem; color: var(--bark); margin-bottom: .25rem; }
-.auth-logo span { color: var(--amber); }
-.auth-sub { font-size: 13px; color: var(--bark2); margin-bottom: 1.5rem; line-height: 1.5; }
-.auth-input { width: 100%; padding: 12px 16px; border: 1px solid rgba(200,168,130,.5); border-radius: var(--rs); font-size: 15px; font-family: 'DM Sans', sans-serif; color: var(--bark); background: var(--surface); outline: none; margin-bottom: 10px; }
-.auth-input:focus { border-color: var(--amber); }
-.auth-btn { width: 100%; padding: 13px; background: var(--amber); color: var(--bark); border: none; border-radius: 99px; font-size: 15px; font-weight: 500; cursor: pointer; font-family: 'DM Sans', sans-serif; }
-.auth-toggle { font-size: 13px; color: var(--bark2); text-align: center; margin-top: .75rem; cursor: pointer; }
-.auth-toggle span { color: var(--teal); text-decoration: underline; }
-
-/* ── LOADING ── */
-#global-loader { position: fixed; inset: 0; background: rgba(250,248,244,.9); z-index: 600; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1rem; }
-#global-loader.hidden { display: none; }
-.paw { font-size: 44px; animation: bounce .8s ease-in-out infinite alternate; }
-@keyframes bounce { from { transform: translateY(0); } to { transform: translateY(-14px); } }
-.loader-txt { font-family: 'Fraunces', serif; font-size: 1.1rem; color: var(--bark); }
-.loader-sub { font-size: 13px; color: var(--bark2); }
-
-/* ── TOAST ── */
-.toast { position: fixed; bottom: 1.5rem; left: 50%; transform: translateX(-50%); background: var(--bark); color: #FAF8F4; padding: 11px 22px; border-radius: 99px; font-size: 13px; z-index: 700; white-space: nowrap; animation: tin .25s; }
-@keyframes tin { from { opacity: 0; transform: translateX(-50%) translateY(8px); } to { opacity: 1; transform: translateX(-50%) translateY(0); } }
-
-/* ── EMPTY ── */
-.empty { text-align: center; padding: 3rem 1rem; color: var(--bark2); }
-.empty-icon { font-size: 44px; margin-bottom: .75rem; }
-.empty-title { font-family: 'Fraunces', serif; font-size: 1rem; color: var(--bark); margin-bottom: .375rem; }
+:root{--bg:#FDFAF5;--surface:#FFF;--bark:#1C1208;--bark2:#6B5744;--sand:#D4B896;--amber:#F59E0B;--amber-d:#D97706;--amber-bg:#FFFBEB;--teal:#0D9488;--teal-bg:#F0FDFA;--red:#DC2626;--red-bg:#FEF2F2;--r:16px;--rs:10px}
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+html,body{height:100%;overflow:hidden;font-family:'DM Sans',sans-serif;background:var(--bg);color:var(--bark)}
+#topbar{background:var(--bark);padding:.75rem 1rem;display:flex;align-items:center;justify-content:space-between;flex-shrink:0;z-index:50}
+.logo{font-family:'Fraunces',serif;font-size:1.3rem;color:#FDFAF5}.logo b{color:var(--amber)}
+.top-actions{display:flex;gap:8px;align-items:center}
+.top-btn{background:rgba(255,255,255,.1);border:none;color:#FDFAF5;padding:6px 14px;border-radius:99px;font-size:12px;cursor:pointer;font-family:'DM Sans',sans-serif;transition:background .2s}
+.top-btn:hover{background:rgba(255,255,255,.2)}.top-btn.amber{background:var(--amber);color:var(--bark);font-weight:600}
+#tabs{background:var(--bark);display:flex;padding:0 .75rem .625rem;gap:4px;flex-shrink:0}
+.tab{flex:1;padding:7px 4px;background:rgba(255,255,255,.07);border:none;border-radius:var(--rs);font-size:11px;color:rgba(255,255,255,.55);cursor:pointer;font-family:'DM Sans',sans-serif;transition:all .2s;display:flex;flex-direction:column;align-items:center;gap:2px}
+.tab .ti{font-size:17px}.tab.active{background:var(--amber);color:var(--bark);font-weight:600}
+#app{flex:1;display:flex;flex-direction:column;overflow:hidden;position:relative}
+.screen{display:none;flex:1;flex-direction:column;overflow-y:auto}.screen.active{display:flex}
+/* FEED */
+#screen-feed{padding:.875rem;gap:.75rem}
+.feed-top{display:flex;align-items:center;justify-content:space-between;flex-shrink:0}
+.feed-title{font-family:'Fraunces',serif;font-size:1.2rem}
+.feed-count{font-size:12px;color:var(--bark2);background:var(--amber-bg);padding:3px 10px;border-radius:99px;border:1px solid rgba(245,158,11,.2)}
+.chips{display:flex;gap:6px;overflow-x:auto;padding-bottom:2px;flex-shrink:0}.chips::-webkit-scrollbar{display:none}
+.chip{padding:6px 14px;border-radius:99px;border:1.5px solid rgba(212,184,150,.4);background:var(--surface);font-size:12px;white-space:nowrap;cursor:pointer;color:var(--bark2);font-family:'DM Sans',sans-serif;transition:all .15s;flex-shrink:0}
+.chip.active{background:var(--bark);color:#FDFAF5;border-color:var(--bark)}
+.cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(155px,1fr));gap:10px}
+.card{background:var(--surface);border-radius:var(--r);overflow:hidden;cursor:pointer;transition:transform .2s;border:1px solid rgba(212,184,150,.25);position:relative}
+.card:active{transform:scale(.97)}
+.card-img{height:148px;background:#F5EFE6;display:flex;align-items:center;justify-content:center;font-size:52px;overflow:hidden;position:relative}
+.card-img img{width:100%;height:100%;object-fit:cover}
+.card-badge{position:absolute;top:7px;left:7px;font-size:10px;font-weight:600;padding:3px 9px;border-radius:99px;backdrop-filter:blur(8px)}
+.badge-lost{background:rgba(220,38,38,.85);color:#fff}.badge-found{background:rgba(13,148,136,.85);color:#fff}
+.card-body{padding:.625rem .75rem}
+.card-breed{font-family:'Fraunces',serif;font-size:.95rem;margin-bottom:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.card-loc{font-size:11px;color:var(--bark2)}.card-time{font-size:10px;color:var(--sand);margin-top:2px}
+/* REPORT */
+#screen-report{padding:.875rem;gap:.875rem}
+.report-hero{background:var(--bark);border-radius:var(--r);padding:1.25rem;color:#FDFAF5;text-align:center}
+.report-hero h2{font-family:'Fraunces',serif;font-size:1.25rem;margin-bottom:.375rem}
+.report-hero p{font-size:12px;opacity:.65;line-height:1.5}
+.mode-row{display:flex;gap:10px}
+.mode-card{flex:1;background:var(--surface);border:2px solid rgba(212,184,150,.3);border-radius:var(--r);padding:1rem .75rem;text-align:center;cursor:pointer;transition:all .2s;font-family:'DM Sans',sans-serif}
+.mode-card .mc-icon{font-size:26px;margin-bottom:6px}.mode-card .mc-title{font-size:13px;font-weight:600;color:var(--bark)}.mode-card .mc-sub{font-size:11px;color:var(--bark2);margin-top:2px}
+.mode-card.sel-lost{border-color:var(--red);background:var(--red-bg)}.mode-card.sel-found{border-color:var(--teal);background:var(--teal-bg)}
+.upload-zone{border:2px dashed rgba(212,184,150,.5);border-radius:var(--r);padding:1.5rem 1rem;text-align:center;cursor:pointer;transition:all .2s;background:var(--surface)}
+.upload-zone:hover{border-color:var(--amber);background:var(--amber-bg)}
+.upload-zone.loaded{border-style:solid;border-color:var(--amber);padding:0;overflow:hidden}
+.upload-zone.loaded img{width:100%;max-height:190px;object-fit:cover;display:block}
+.upload-zone.loaded .uz-change{padding:7px;font-size:11px;color:var(--bark2);text-align:center}
+.uz-icon{font-size:30px;margin-bottom:8px}.uz-title{font-size:14px;font-weight:500;color:var(--bark)}.uz-sub{font-size:11px;color:var(--bark2);margin-top:3px}
+.ai-preview{background:var(--surface);border:1.5px solid rgba(245,158,11,.35);border-radius:var(--r);padding:1rem;display:flex;gap:12px;align-items:flex-start}
+.ai-info .ai-title{font-size:13px;font-weight:600;margin-bottom:5px}
+.ai-tags{display:flex;flex-wrap:wrap;gap:4px}.ai-tag{font-size:11px;background:var(--amber-bg);color:var(--bark);padding:2px 8px;border-radius:99px}
+.field-label{font-size:12px;font-weight:600;color:var(--bark2);margin-bottom:6px;text-transform:uppercase;letter-spacing:.4px}
+.range-row{display:flex;align-items:center;gap:10px}.range-row input{flex:1;accent-color:var(--amber)}
+.range-val{font-size:13px;font-weight:600;min-width:44px;text-align:right}
+.contact-input{width:100%;border:1.5px solid rgba(212,184,150,.4);border-radius:var(--rs);padding:10px 14px;font-size:14px;font-family:'DM Sans',sans-serif;color:var(--bark);background:var(--surface);outline:none}
+.contact-input:focus{border-color:var(--amber)}
+.submit-btn{width:100%;padding:14px;border:none;border-radius:99px;font-size:15px;font-weight:600;cursor:pointer;font-family:'DM Sans',sans-serif;transition:all .15s;display:flex;align-items:center;justify-content:center;gap:8px}
+.submit-btn:disabled{opacity:.4;cursor:not-allowed}
+.btn-lost{background:var(--red);color:#fff}.btn-found{background:var(--teal);color:#fff}.btn-neutral{background:var(--bark);color:#FDFAF5}.btn-amber{background:var(--amber);color:var(--bark)}
+/* MAP */
+#screen-map{padding:0}#map{width:100%;height:100%;min-height:300px}
+/* CHAT */
+#screen-chat{gap:0}
+.chat-list-wrap{flex:1;overflow-y:auto;padding:.875rem;display:flex;flex-direction:column;gap:8px}
+.chat-item{background:var(--surface);border-radius:var(--r);padding:.875rem;display:flex;gap:12px;align-items:center;cursor:pointer;border:1px solid rgba(212,184,150,.2);transition:transform .15s}
+.chat-item:active{transform:scale(.98)}
+.chat-avatar{width:46px;height:46px;border-radius:12px;background:var(--amber-bg);display:flex;align-items:center;justify-content:center;font-size:22px;flex-shrink:0}
+.chat-info{flex:1;min-width:0}.chat-name{font-size:14px;font-weight:600;margin-bottom:2px}.chat-preview{font-size:12px;color:var(--bark2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.chat-right{display:flex;flex-direction:column;align-items:flex-end;gap:4px;flex-shrink:0}.chat-time{font-size:10px;color:var(--sand)}
+.unread{width:18px;height:18px;border-radius:50%;background:var(--amber);color:var(--bark);font-size:10px;font-weight:700;display:flex;align-items:center;justify-content:center}
+/* CHAT ROOM */
+#chat-room{display:none;position:absolute;inset:0;background:var(--bg);z-index:20;flex-direction:column}
+#chat-room.open{display:flex}
+.cr-header{background:var(--surface);padding:.875rem 1rem;display:flex;align-items:center;gap:10px;border-bottom:1px solid rgba(212,184,150,.2);flex-shrink:0}
+.back-btn{background:none;border:none;font-size:22px;cursor:pointer;color:var(--bark);padding:0 4px 0 0}
+.cr-avatar{width:38px;height:38px;border-radius:10px;background:var(--amber-bg);display:flex;align-items:center;justify-content:center;font-size:18px;flex-shrink:0}
+.cr-msgs{flex:1;overflow-y:auto;padding:.875rem;display:flex;flex-direction:column;gap:6px}
+.msg{max-width:78%;padding:10px 14px;border-radius:18px;font-size:14px;line-height:1.45}
+.msg.mine{background:var(--amber);color:var(--bark);align-self:flex-end;border-bottom-right-radius:4px}
+.msg.theirs{background:var(--surface);color:var(--bark);align-self:flex-start;border-bottom-left-radius:4px;border:1px solid rgba(212,184,150,.2)}
+.msg-time{font-size:10px;opacity:.55;margin-top:3px}
+.cr-input{background:var(--surface);padding:.75rem;display:flex;gap:8px;align-items:center;border-top:1px solid rgba(212,184,150,.2);flex-shrink:0}
+.cr-input input{flex:1;border:1.5px solid rgba(212,184,150,.3);border-radius:99px;padding:10px 16px;font-size:14px;font-family:'DM Sans',sans-serif;color:var(--bark);background:var(--bg);outline:none}
+.cr-input input:focus{border-color:var(--amber)}
+.send-btn{width:40px;height:40px;border-radius:50%;background:var(--amber);border:none;cursor:pointer;font-size:16px;display:flex;align-items:center;justify-content:center;flex-shrink:0}
+/* OVERLAY & SHEET */
+.overlay{position:fixed;inset:0;background:rgba(0,0,0,.55);z-index:200;display:flex;align-items:flex-end;justify-content:center}
+.overlay.hidden{display:none}
+.sheet{background:var(--bg);border-radius:22px 22px 0 0;width:100%;max-width:540px;max-height:90vh;overflow-y:auto;animation:sheetup .28s cubic-bezier(.34,1.56,.64,1)}
+@keyframes sheetup{from{transform:translateY(40px);opacity:0}to{transform:translateY(0);opacity:1}}
+.sheet-handle{width:36px;height:4px;background:var(--sand);border-radius:99px;margin:12px auto 0}
+.sheet-photo{width:100%;height:220px;object-fit:cover;display:block;background:#F5EFE6}
+.sheet-photo-ph{height:160px;display:flex;align-items:center;justify-content:center;font-size:72px;background:#F5EFE6}
+.sheet-body{padding:1.125rem}
+.sheet-badge{display:inline-flex;align-items:center;gap:5px;font-size:11px;font-weight:600;padding:4px 12px;border-radius:99px;margin-bottom:.75rem}
+.sheet-title{font-family:'Fraunces',serif;font-size:1.3rem;margin-bottom:.25rem}
+.sheet-loc{font-size:13px;color:var(--bark2);margin-bottom:1rem}
+.info-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:1rem}
+.info-box{background:rgba(212,184,150,.12);border-radius:var(--rs);padding:.7rem}
+.ib-label{font-size:10px;text-transform:uppercase;letter-spacing:.5px;color:var(--bark2);margin-bottom:3px;font-weight:600}
+.ib-val{font-size:13px;font-weight:500}
+.tags{display:flex;flex-wrap:wrap;gap:5px;margin-bottom:1rem}
+.tag{background:var(--amber-bg);color:var(--bark);font-size:11px;padding:3px 10px;border-radius:99px;border:1px solid rgba(245,158,11,.2)}
+.sheet-desc{font-size:14px;line-height:1.6;margin-bottom:1rem}
+.matches-box{background:rgba(13,148,136,.06);border:1px solid rgba(13,148,136,.15);border-radius:var(--r);padding:1rem;margin-bottom:1rem}
+.matches-title{font-size:13px;font-weight:600;color:var(--teal);margin-bottom:.75rem}
+.match-item{display:flex;align-items:center;gap:10px;padding:8px 0;border-bottom:1px solid rgba(212,184,150,.15);cursor:pointer}
+.match-item:last-child{border-bottom:none}
+.match-thumb{width:42px;height:42px;border-radius:10px;background:#F5EFE6;display:flex;align-items:center;justify-content:center;font-size:20px;flex-shrink:0;overflow:hidden}
+.match-thumb img{width:100%;height:100%;object-fit:cover}
+.action-btns{display:flex;flex-direction:column;gap:8px}
+.action-btn{width:100%;padding:13px;border:none;border-radius:99px;font-size:14px;font-weight:600;cursor:pointer;font-family:'DM Sans',sans-serif;display:flex;align-items:center;justify-content:center;gap:8px;transition:opacity .15s}
+.action-btn:hover{opacity:.88}
+.btn-wa{background:#25D366;color:#fff}.btn-chat-a{background:var(--amber);color:var(--bark)}.btn-share-a{background:var(--surface);color:var(--bark);border:1.5px solid rgba(212,184,150,.4)}
+/* LOADER */
+#loader{position:fixed;inset:0;background:rgba(253,250,245,.92);z-index:500;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1rem}
+#loader.hidden{display:none}
+.paw-anim{font-size:48px;animation:pb .75s ease-in-out infinite alternate}
+@keyframes pb{from{transform:translateY(0) scale(1)}to{transform:translateY(-14px) scale(1.06)}}
+.loader-title{font-family:'Fraunces',serif;font-size:1.15rem;color:var(--bark)}.loader-sub{font-size:13px;color:var(--bark2)}
+.toast{position:fixed;bottom:1.5rem;left:50%;transform:translateX(-50%);background:var(--bark);color:#FDFAF5;padding:11px 22px;border-radius:99px;font-size:13px;z-index:999;white-space:nowrap;animation:tin .25s;pointer-events:none}
+@keyframes tin{from{opacity:0;transform:translateX(-50%) translateY(8px)}to{opacity:1;transform:translateX(-50%) translateY(0)}}
+.empty{text-align:center;padding:2.5rem 1rem;color:var(--bark2);flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center}
+.empty-icon{font-size:48px;margin-bottom:.75rem}.empty-title{font-family:'Fraunces',serif;font-size:1.05rem;color:var(--bark);margin-bottom:.375rem}
+.hidden{display:none!important}
+@media(min-width:480px){.cards{grid-template-columns:repeat(auto-fill,minmax(180px,1fr))}}
 </style>
 </head>
 <body>
 
-<!-- AUTH -->
-<div id="auth-overlay">
-  <div class="auth-box">
-    <div class="auth-logo">Mi<span>Mascota</span> 🐾</div>
-    <div class="auth-sub" id="auth-sub">Encontrá tu mascota perdida con IA. Solo necesitás una foto.</div>
-    <input class="auth-input" id="auth-email" type="email" placeholder="tu@email.com">
-    <input class="auth-input" id="auth-pass" type="password" placeholder="Contraseña">
-    <input class="auth-input hidden" id="auth-name" type="text" placeholder="Tu nombre">
-    <button class="auth-btn" id="auth-submit" onclick="doAuth()">Entrar</button>
-    <div class="auth-toggle" onclick="toggleAuthMode()">¿No tenés cuenta? <span id="auth-toggle-lbl">Registrate gratis</span></div>
-  </div>
-</div>
-
-<!-- GLOBAL LOADER -->
-<div id="global-loader" class="hidden">
-  <div class="paw">🐾</div>
-  <div class="loader-txt" id="loader-txt">Cargando...</div>
+<div id="loader" class="hidden">
+  <div class="paw-anim">🐾</div>
+  <div class="loader-title" id="loader-title">Cargando...</div>
   <div class="loader-sub" id="loader-sub"></div>
 </div>
 
-<!-- TOPBAR -->
 <div id="topbar">
-  <div class="logo">Mi<span>Mascota</span></div>
-  <div id="user-area">
-    <div class="avatar" id="user-avatar" onclick="signOut()">?</div>
+  <div class="logo">Mi<b>Mascota</b> 🐾</div>
+  <div class="top-actions">
+    <span id="user-label" style="font-size:12px;color:rgba(255,255,255,.5)"></span>
+    <button class="top-btn amber" id="auth-btn" onclick="toggleAuth()">Entrar</button>
   </div>
 </div>
 
-<!-- TABS -->
 <div id="tabs">
-  <button class="tab active" onclick="switchTab('feed', this)">
-    <span class="ti">🏠</span><span>Inicio</span>
-  </button>
-  <button class="tab" onclick="switchTab('map', this)">
-    <span class="ti">🗺</span><span>Mapa</span>
-  </button>
-  <button class="tab" onclick="switchTab('report', this)">
-    <span class="ti">➕</span><span>Reportar</span>
-  </button>
-  <button class="tab" onclick="switchTab('chat', this)">
-    <span class="ti">💬</span><span>Mensajes</span>
-  </button>
+  <button class="tab active" onclick="goTab('feed',this)"><span class="ti">🏠</span>Inicio</button>
+  <button class="tab" onclick="goTab('map',this)"><span class="ti">🗺</span>Mapa</button>
+  <button class="tab" onclick="goTab('report',this)"><span class="ti">➕</span>Reportar</button>
+  <button class="tab" onclick="goTab('chat',this)"><span class="ti">💬</span>Mensajes</button>
 </div>
 
-<!-- APP -->
 <div id="app">
-
   <!-- FEED -->
   <div class="screen active" id="screen-feed">
-    <div class="feed-filters">
+    <div class="feed-top">
+      <div class="feed-title">Reportes recientes</div>
+      <span class="feed-count" id="feed-count">cargando...</span>
+    </div>
+    <div class="chips">
       <button class="chip active" onclick="setFilter('all',this)">Todos</button>
       <button class="chip" onclick="setFilter('perdido',this)">💔 Perdidos</button>
       <button class="chip" onclick="setFilter('encontrado',this)">🐾 Encontrados</button>
       <button class="chip" onclick="setFilter('Perro',this)">🐕 Perros</button>
       <button class="chip" onclick="setFilter('Gato',this)">🐈 Gatos</button>
     </div>
-    <div class="cards" id="cards-grid"></div>
+    <div class="cards" id="cards"></div>
     <div class="empty hidden" id="feed-empty">
       <div class="empty-icon">🔍</div>
-      <div class="empty-title">No hay reportes todavía</div>
-      <div style="font-size:13px;">Sé el primero en reportar</div>
+      <div class="empty-title">Sin reportes todavía</div>
+      <div style="font-size:13px">Sé el primero en reportar</div>
     </div>
   </div>
 
-  <!-- MAPA -->
-  <div class="screen" id="screen-map">
-    <div id="map"></div>
-  </div>
+  <!-- MAP -->
+  <div class="screen" id="screen-map"><div id="map"></div></div>
 
-  <!-- REPORTAR -->
+  <!-- REPORT -->
   <div class="screen" id="screen-report">
-    <div style="font-family:'Fraunces',serif;font-size:1.3rem;margin-bottom:.25rem;">Nuevo reporte</div>
-    <div style="font-size:13px;color:var(--bark2);margin-bottom:.75rem;">Solo subí una foto. La IA hace el resto.</div>
-
-    <div class="mode-selector">
-      <button class="mode-btn" id="btn-lost" onclick="selectMode('perdido')">
-        <span class="mi">💔</span>
-        <span class="ml">Perdí mi mascota</span>
-        <span class="ms">Subí su foto</span>
-      </button>
-      <button class="mode-btn" id="btn-found" onclick="selectMode('encontrado')">
-        <span class="mi">🐾</span>
-        <span class="ml">Encontré una</span>
-        <span class="ms">Ayudá a reunirlos</span>
-      </button>
+    <div class="report-hero">
+      <h2>Solo subí una foto 📷</h2>
+      <p>La IA identifica raza, tamaño y características automáticamente.<br>No necesitás registrarte para reportar.</p>
     </div>
-
-    <div class="drop-zone" id="drop-zone" onclick="document.getElementById('file-in').click()">
-      <div style="font-size:32px;margin-bottom:8px;">📷</div>
-      <div style="font-size:14px;font-weight:500;color:var(--bark);">Subí una foto de la mascota</div>
-      <div style="font-size:12px;color:var(--bark2);margin-top:4px;">Arrastrá o tocá para elegir</div>
+    <div class="mode-row">
+      <div class="mode-card" id="mc-lost" onclick="selectMode('perdido')">
+        <div class="mc-icon">💔</div><div class="mc-title">Perdí mi mascota</div><div class="mc-sub">Quiero encontrarla</div>
+      </div>
+      <div class="mode-card" id="mc-found" onclick="selectMode('encontrado')">
+        <div class="mc-icon">🐾</div><div class="mc-title">Encontré una mascota</div><div class="mc-sub">Quiero ayudar</div>
+      </div>
+    </div>
+    <div class="upload-zone" id="upload-zone" onclick="document.getElementById('file-in').click()">
+      <div class="uz-icon">📷</div>
+      <div class="uz-title">Subí una foto de la mascota</div>
+      <div class="uz-sub">Tocá o arrastrá aquí · JPG, PNG, WEBP</div>
     </div>
     <input type="file" id="file-in" accept="image/*" style="display:none">
-
+    <div class="ai-preview hidden" id="ai-preview">
+      <div style="font-size:24px;flex-shrink:0">🤖</div>
+      <div class="ai-info" style="flex:1">
+        <div class="ai-title" id="ai-title">Analizando...</div>
+        <div class="ai-tags" id="ai-tags"></div>
+      </div>
+    </div>
     <div>
-      <div class="field-lbl">Radio de búsqueda</div>
-      <div class="range-wrap">
-        <input type="range" min="1" max="30" value="10" step="1" id="radio-in"
-               oninput="document.getElementById('radio-lbl').textContent=this.value+' km'">
+      <div class="field-label">Radio de búsqueda</div>
+      <div class="range-row">
+        <input type="range" min="1" max="30" value="10" step="1" id="radio-in" oninput="document.getElementById('radio-lbl').textContent=this.value+' km'">
         <span class="range-val" id="radio-lbl">10 km</span>
       </div>
     </div>
-
-    <button class="submit-btn btn-neutral" id="submit-report" onclick="submitReport()" disabled>
+    <div>
+      <div class="field-label">Tu WhatsApp (para contacto directo)</div>
+      <input class="contact-input" id="wp-in" type="tel" placeholder="+54 11 1234-5678">
+      <div style="font-size:11px;color:var(--bark2);margin-top:4px">Opcional — quien lo encuentre puede escribirte directo</div>
+    </div>
+    <button class="submit-btn btn-neutral" id="submit-btn" onclick="submitReport()" disabled>
       Elegí el tipo y subí una foto
     </button>
   </div>
 
-  <!-- CHAT LIST -->
+  <!-- CHAT -->
   <div class="screen" id="screen-chat">
-    <div class="chat-list" id="chat-list">
+    <div class="chat-list-wrap" id="chat-wrap">
       <div class="empty" id="chat-empty">
         <div class="empty-icon">💬</div>
         <div class="empty-title">Sin mensajes todavía</div>
-        <div style="font-size:13px;">Cuando haya una coincidencia, podrás chatear aquí</div>
+        <div style="font-size:13px">Cuando contactes a alguien, aparece aquí</div>
       </div>
     </div>
-    <!-- CHAT ROOM (se abre sobre la lista) -->
     <div id="chat-room">
-      <div class="chat-header">
-        <button class="back-btn" onclick="closeChatRoom()">←</button>
-        <div class="chat-thumb" id="cr-thumb" style="width:36px;height:36px;font-size:18px;"></div>
-        <div style="flex:1;">
-          <div style="font-size:14px;font-weight:500;" id="cr-name"></div>
-          <div style="font-size:11px;color:var(--bark2);" id="cr-sub"></div>
-        </div>
+      <div class="cr-header">
+        <button class="back-btn" onclick="closeCR()">←</button>
+        <div class="cr-avatar" id="cr-av">🐾</div>
+        <div style="flex:1"><div style="font-size:14px;font-weight:600" id="cr-name"></div><div style="font-size:11px;color:var(--bark2)">En línea</div></div>
       </div>
-      <div class="chat-messages" id="chat-messages"></div>
-      <div class="chat-input-bar">
-        <input id="msg-input" type="text" placeholder="Escribí un mensaje..." onkeydown="if(event.key==='Enter')sendMsg()">
+      <div class="cr-msgs" id="cr-msgs"></div>
+      <div class="cr-input">
+        <input id="msg-in" type="text" placeholder="Escribí un mensaje..." onkeydown="if(event.key==='Enter')sendMsg()">
         <button class="send-btn" onclick="sendMsg()">➤</button>
       </div>
     </div>
   </div>
-
 </div>
 
-<!-- DETAIL SHEET -->
-<div class="overlay hidden" id="detail-overlay" onclick="closeDetail(event)">
-  <div class="sheet" id="detail-sheet">
-    <button class="close-x" onclick="closeDetailBtn()">✕</button>
+<!-- DETAIL -->
+<div class="overlay hidden" id="detail-ov" onclick="maybeClose(event,'detail-ov')">
+  <div class="sheet"><div class="sheet-handle"></div><div id="detail-body"></div></div>
+</div>
+
+<!-- AUTH -->
+<div class="overlay hidden" id="auth-ov" onclick="maybeClose(event,'auth-ov')">
+  <div class="sheet" style="padding:1.25rem 1.25rem 2rem">
     <div class="sheet-handle"></div>
-    <div id="detail-content"></div>
+    <div style="font-family:'Fraunces',serif;font-size:1.25rem;margin-bottom:.25rem" id="auth-title">Entrar a MiMascota</div>
+    <div style="font-size:13px;color:var(--bark2);margin-bottom:1.25rem">Para chatear y guardar tus reportes</div>
+    <input class="contact-input" id="a-email" type="email" placeholder="tu@email.com" style="margin-bottom:8px">
+    <input class="contact-input" id="a-pass" type="password" placeholder="Contraseña" style="margin-bottom:8px">
+    <input class="contact-input hidden" id="a-name" type="text" placeholder="Tu nombre" style="margin-bottom:12px">
+    <button class="submit-btn btn-amber" onclick="doAuth()" style="margin-bottom:8px">
+      <span id="a-submit-lbl">Entrar</span>
+    </button>
+    <div style="font-size:13px;color:var(--bark2);text-align:center;cursor:pointer" onclick="toggleAuthMode()">
+      ¿No tenés cuenta? <span style="color:var(--teal);text-decoration:underline" id="a-toggle">Registrate gratis</span>
+    </div>
   </div>
 </div>
 
-<!-- SCRIPTS -->
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script>
-// ══════════════════════════════════════════════
-// CONFIG — reemplazar con tus credenciales
-// ══════════════════════════════════════════════
-const SUPABASE_URL  = 'https://nubpxijqhmoghhzxkrcs.supabase.co';
-const SUPABASE_ANON = 'sb_publishable_Lcc4hTusFo2QkShvRMoNew_-BDXbA98';
-const CLAUDE_KEY    = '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';
+const SB_URL  = 'https://nubpxijqhmoghhzxkrcs.supabase.co';
+const SB_ANON = 'sb_publishable_Lcc4hTusFo2QkShvRMoNew_-BDXbA98';
+const AI_KEY  = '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';
 
-const sb = supabase.createClient(SUPABASE_URL, SUPABASE_ANON);
+const sb = supabase.createClient(SB_URL, SB_ANON);
 
-// ══════════════════════════════════════════════
-// ESTADO GLOBAL
-// ══════════════════════════════════════════════
-let currentUser   = null;
-let currentMode   = null;
-let imgBase64     = null;
-let imgSrc        = null;
-let imgType       = 'image/jpeg';
-let currentFilter = 'all';
-let mapInstance   = null;
-let mapMarkers    = [];
-let activeChatId  = null;
-let chatChannel   = null;
+let user=null, mode=null, imgB64=null, imgSrc=null, imgType='image/jpeg';
+let filter='all', map=null, markers=[], chatCh=null, activeChatId=null, aiResult=null;
+let authMode='login';
 
-// ══════════════════════════════════════════════
+(async()=>{
+  const {data}=await sb.auth.getSession();
+  if(data?.session?.user){user=data.session.user;updateUserUI();}
+  loadFeed(); initMap();
+  document.getElementById('file-in').addEventListener('change',e=>{if(e.target.files[0])handleFile(e.target.files[0]);});
+  setupDrop();
+  if(user) loadChats();
+})();
+
 // AUTH
-// ══════════════════════════════════════════════
-let authMode = 'login';
-
-function toggleAuthMode() {
-  authMode = authMode === 'login' ? 'register' : 'login';
-  document.getElementById('auth-sub').textContent =
-    authMode === 'login'
-      ? 'Encontrá tu mascota perdida con IA.'
-      : 'Creá tu cuenta gratis para reportar.';
-  document.getElementById('auth-toggle-lbl').textContent =
-    authMode === 'login' ? 'Registrate gratis' : 'Ya tengo cuenta';
-  document.getElementById('auth-name').classList.toggle('hidden', authMode === 'login');
-  document.getElementById('auth-submit').textContent =
-    authMode === 'login' ? 'Entrar' : 'Crear cuenta';
+function toggleAuth(){
+  if(user){if(confirm('¿Cerrar sesión?'))sb.auth.signOut().then(()=>{user=null;updateUserUI();toast('Sesión cerrada');});}
+  else document.getElementById('auth-ov').classList.remove('hidden');
 }
-
-async function doAuth() {
-  const email = document.getElementById('auth-email').value.trim();
-  const pass  = document.getElementById('auth-pass').value;
-  const name  = document.getElementById('auth-name').value.trim();
-  if (!email || !pass) { toast('Completá email y contraseña'); return; }
-
-  showLoader('Iniciando sesión...');
-  try {
-    let res;
-    if (authMode === 'register') {
-      res = await sb.auth.signUp({ email, password: pass, options: { data: { nombre: name } } });
-    } else {
-      res = await sb.auth.signInWithPassword({ email, password: pass });
-    }
-    if (res.error) throw res.error;
-    currentUser = res.data.user;
-    await ensureUserRow(currentUser, name);
+function toggleAuthMode(){
+  authMode=authMode==='login'?'register':'login';
+  document.getElementById('auth-title').textContent=authMode==='login'?'Entrar a MiMascota':'Crear cuenta gratis';
+  document.getElementById('a-toggle').textContent=authMode==='login'?'Registrate gratis':'Ya tengo cuenta';
+  document.getElementById('a-submit-lbl').textContent=authMode==='login'?'Entrar':'Crear cuenta';
+  document.getElementById('a-name').classList.toggle('hidden',authMode==='login');
+}
+async function doAuth(){
+  const email=document.getElementById('a-email').value.trim();
+  const pass=document.getElementById('a-pass').value;
+  const name=document.getElementById('a-name').value.trim();
+  if(!email||!pass){toast('Completá email y contraseña');return;}
+  showLoader('Ingresando...');
+  try{
+    let res=authMode==='register'
+      ?await sb.auth.signUp({email,password:pass,options:{data:{nombre:name}}})
+      :await sb.auth.signInWithPassword({email,password:pass});
+    if(res.error)throw res.error;
+    user=res.data.user;
+    const {data:ex}=await sb.from('usuarios').select('id').eq('id',user.id).single().catch(()=>({data:null}));
+    if(!ex)await sb.from('usuarios').insert({id:user.id,email:user.email,nombre:name||user.email.split('@')[0]});
     hideLoader();
-    document.getElementById('auth-overlay').classList.add('hidden');
-    initApp();
-  } catch(e) {
-    hideLoader();
-    toast('❌ ' + (e.message || 'Error al autenticarse'));
+    document.getElementById('auth-ov').classList.add('hidden');
+    updateUserUI(); loadChats(); toast('✅ ¡Bienvenido!');
+  }catch(e){hideLoader();toast('❌ '+(e.message||'Error'));}
+}
+function updateUserUI(){
+  if(user){
+    document.getElementById('user-label').textContent=user.email.split('@')[0];
+    document.getElementById('auth-btn').textContent='Salir';
+    document.getElementById('auth-btn').className='top-btn';
+  } else {
+    document.getElementById('user-label').textContent='';
+    document.getElementById('auth-btn').textContent='Entrar';
+    document.getElementById('auth-btn').className='top-btn amber';
   }
 }
 
-async function ensureUserRow(user, name) {
-  const { data } = await sb.from('usuarios').select('id').eq('id', user.id).single();
-  if (!data) {
-    await sb.from('usuarios').insert({
-      id: user.id,
-      email: user.email,
-      nombre: name || user.email.split('@')[0]
-    });
-  }
-}
-
-async function signOut() {
-  await sb.auth.signOut();
-  currentUser = null;
-  document.getElementById('auth-overlay').classList.remove('hidden');
-}
-
-// ══════════════════════════════════════════════
-// INIT
-// ══════════════════════════════════════════════
-async function initApp() {
-  const av = document.getElementById('user-avatar');
-  av.textContent = (currentUser?.email || '?')[0].toUpperCase();
-
-  loadFeed();
-  loadChats();
-  initMap();
-  setupFileInput();
-}
-
-// ══════════════════════════════════════════════
 // FEED
-// ══════════════════════════════════════════════
-async function loadFeed() {
-  let q = sb.from('reportes').select('*, fotos(url, orden)').eq('activo', true).order('created_at', { ascending: false }).limit(40);
-  if (currentFilter === 'perdido' || currentFilter === 'encontrado') q = q.eq('tipo', currentFilter);
-  else if (currentFilter === 'Perro' || currentFilter === 'Gato') q = q.eq('especie', currentFilter);
-
-  const { data } = await q;
-  renderCards(data || []);
-}
-
-function renderCards(reports) {
-  const grid  = document.getElementById('cards-grid');
-  const empty = document.getElementById('feed-empty');
-  if (!reports.length) { grid.innerHTML = ''; empty.classList.remove('hidden'); return; }
+async function loadFeed(){
+  let q=sb.from('reportes').select('*,fotos(url,orden)').eq('activo',true).eq('resuelto',false).order('created_at',{ascending:false}).limit(50);
+  if(filter==='perdido'||filter==='encontrado')q=q.eq('tipo',filter);
+  else if(filter==='Perro'||filter==='Gato')q=q.eq('especie',filter);
+  const {data}=await q;
+  const list=data||[];
+  const grid=document.getElementById('cards');
+  const empty=document.getElementById('feed-empty');
+  document.getElementById('feed-count').textContent=list.length+' activos';
+  if(!list.length){grid.innerHTML='';empty.classList.remove('hidden');return;}
   empty.classList.add('hidden');
-  grid.innerHTML = reports.map(r => {
-    const foto = (r.fotos || []).sort((a,b)=>a.orden-b.orden)[0];
-    const img  = foto
-      ? `<img src="${foto.url}" alt="${r.raza}" loading="lazy">`
-      : `<span>${r.especie==='Gato'?'🐈':'🐕'}</span>`;
-    return `
-    <div class="card" onclick="openDetail('${r.id}')">
+  grid.innerHTML=list.map(r=>{
+    const foto=(r.fotos||[]).sort((a,b)=>a.orden-b.orden)[0];
+    return `<div class="card" onclick="openDetail('${r.id}')">
       <div class="card-img">
-        ${img}
-        <span class="card-badge ${r.tipo==='perdido'?'lost-badge':'found-badge'}">
-          ${r.tipo==='perdido'?'💔 Perdido':'🐾 Encontrado'}
-        </span>
+        ${foto?`<img src="${foto.url}" loading="lazy">`:`<span>${r.especie==='Gato'?'🐈':'🐕'}</span>`}
+        <span class="card-badge ${r.tipo==='perdido'?'badge-lost':'badge-found'}">${r.tipo==='perdido'?'💔 Perdido':'🐾 Encontrado'}</span>
       </div>
       <div class="card-body">
-        <div class="card-name">${r.especie} · ${r.raza||'?'}</div>
-        <div class="card-meta">📍 ${r.ubicacion_texto||'Sin ubicación'}</div>
-        <div class="card-meta">${timeAgo(r.created_at)}</div>
+        <div class="card-breed">${r.especie}${r.raza?' · '+r.raza:''}</div>
+        <div class="card-loc">📍 ${r.ubicacion_texto||'Sin ubicación'}</div>
+        <div class="card-time">${timeAgo(r.created_at)}</div>
       </div>
     </div>`;
   }).join('');
 }
-
-function setFilter(f, btn) {
-  currentFilter = f;
-  document.querySelectorAll('.chip').forEach(b => b.classList.remove('active'));
+function setFilter(f,btn){
+  filter=f;
+  document.querySelectorAll('.chip').forEach(b=>b.classList.remove('active'));
   btn.classList.add('active');
   loadFeed();
 }
 
-// ══════════════════════════════════════════════
-// MAPA
-// ══════════════════════════════════════════════
-function initMap() {
-  if (mapInstance) return;
-  mapInstance = L.map('map').setView([-34.603, -58.381], 12);
-  L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
-    attribution: '© OpenStreetMap'
-  }).addTo(mapInstance);
+// MAP
+function initMap(){
+  if(map)return;
+  map=L.map('map').setView([-34.603,-58.381],12);
+  L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',{attribution:'© OpenStreetMap'}).addTo(map);
   loadMapMarkers();
 }
-
-async function loadMapMarkers() {
-  const { data } = await sb.from('reportes')
-    .select('id, tipo, especie, raza, lat, lng, ubicacion_texto')
-    .eq('activo', true);
-  if (!data) return;
-  mapMarkers.forEach(m => m.remove());
-  mapMarkers = [];
-  data.forEach(r => {
-    if (!r.lat || !r.lng) return;
-    const color = r.tipo === 'perdido' ? '#C0392B' : '#0B7A6B';
-    const icon  = r.especie === 'Gato' ? '🐈' : '🐕';
-    const marker = L.circleMarker([r.lat, r.lng], {
-      radius: 10, fillColor: color, color: '#fff',
-      weight: 2, opacity: 1, fillOpacity: .85
-    }).addTo(mapInstance)
-      .bindPopup(`<b>${icon} ${r.especie} · ${r.raza||''}</b><br>${r.tipo==='perdido'?'💔 Perdido':'🐾 Encontrado'}<br>${r.ubicacion_texto||''}<br><a href="#" onclick="openDetail('${r.id}');return false;" style="color:#0B7A6B;">Ver detalle →</a>`);
-    mapMarkers.push(marker);
+async function loadMapMarkers(){
+  const {data}=await sb.from('reportes').select('id,tipo,especie,raza,lat,lng,ubicacion_texto').eq('activo',true);
+  markers.forEach(m=>m.remove());markers=[];
+  (data||[]).forEach(r=>{
+    if(!r.lat||!r.lng)return;
+    const color=r.tipo==='perdido'?'#DC2626':'#0D9488';
+    const m=L.circleMarker([r.lat,r.lng],{radius:10,fillColor:color,color:'#fff',weight:2,opacity:1,fillOpacity:.9})
+      .addTo(map).bindPopup(`<b>${r.especie==='Gato'?'🐈':'🐕'} ${r.raza||r.especie}</b><br>${r.tipo==='perdido'?'💔 Perdido':'🐾 Encontrado'}<br>📍 ${r.ubicacion_texto||''}<br><a href="#" onclick="openDetail('${r.id}');return false;" style="color:#0D9488;font-weight:600">Ver detalle →</a>`);
+    markers.push(m);
   });
 }
 
-// ══════════════════════════════════════════════
-// REPORTAR
-// ══════════════════════════════════════════════
-function selectMode(mode) {
-  currentMode = mode;
-  document.getElementById('btn-lost').className  = 'mode-btn' + (mode==='perdido' ?' sel-lost':'');
-  document.getElementById('btn-found').className = 'mode-btn' + (mode==='encontrado'?' sel-found':'');
-  checkSubmitReady();
+// UPLOAD & AI
+function setupDrop(){
+  const uz=document.getElementById('upload-zone');
+  uz.addEventListener('dragover',e=>{e.preventDefault();uz.style.borderColor='var(--amber)';});
+  uz.addEventListener('dragleave',()=>uz.style.borderColor='');
+  uz.addEventListener('drop',e=>{e.preventDefault();uz.style.borderColor='';const f=e.dataTransfer.files[0];if(f?.type.startsWith('image/'))handleFile(f);});
 }
-
-function setupFileInput() {
-  const fi = document.getElementById('file-in');
-  fi.addEventListener('change', e => { if (e.target.files[0]) loadImg(e.target.files[0]); });
-  const dz = document.getElementById('drop-zone');
-  dz.addEventListener('dragover', e => { e.preventDefault(); dz.style.background='#f0ebe3'; });
-  dz.addEventListener('dragleave', () => { dz.style.background=''; });
-  dz.addEventListener('drop', e => {
-    e.preventDefault(); dz.style.background='';
-    const f = e.dataTransfer.files[0];
-    if (f?.type.startsWith('image/')) loadImg(f);
-  });
-}
-
-function loadImg(file) {
-  imgType = file.type || 'image/jpeg';
-  const reader = new FileReader();
-  reader.onload = ev => {
-    imgBase64 = ev.target.result.split(',')[1];
-    imgSrc    = ev.target.result;
-    const dz  = document.getElementById('drop-zone');
-    dz.className = 'drop-zone loaded';
-    dz.innerHTML = `<img src="${ev.target.result}"><div class="dz-hint">Tocá para cambiar la foto</div>`;
-    dz.onclick = () => document.getElementById('file-in').click();
-    checkSubmitReady();
+function handleFile(file){
+  imgType=file.type||'image/jpeg';
+  const reader=new FileReader();
+  reader.onload=async ev=>{
+    imgB64=ev.target.result.split(',')[1];imgSrc=ev.target.result;
+    const uz=document.getElementById('upload-zone');
+    uz.className='upload-zone loaded';
+    uz.innerHTML=`<img src="${ev.target.result}"><div class="uz-change">Tocá para cambiar la foto</div>`;
+    uz.onclick=()=>document.getElementById('file-in').click();
+    checkReady(); await analyzeWithAI();
   };
   reader.readAsDataURL(file);
 }
-
-function checkSubmitReady() {
-  const btn = document.getElementById('submit-report');
-  const ok  = currentMode && imgBase64;
-  btn.disabled = !ok;
-  btn.className = ok
-    ? `submit-btn ${currentMode==='perdido'?'btn-lost':'btn-found'}`
-    : 'submit-btn btn-neutral';
-  btn.textContent = ok
-    ? `Publicar y buscar coincidencias`
-    : 'Elegí el tipo y subí una foto';
-}
-
-async function submitReport() {
-  if (!currentUser || !imgBase64 || !currentMode) return;
-  showLoader('Analizando foto con IA...', 'Identificando raza, tamaño y características');
-
-  // Geolocalización
-  let lat = -34.603, lng = -58.381, ubicacion = 'Buenos Aires, AR';
-  try {
-    const pos = await new Promise((res,rej) => navigator.geolocation.getCurrentPosition(res,rej,{timeout:5000}));
-    lat = pos.coords.latitude;
-    lng = pos.coords.longitude;
-    ubicacion = await reverseGeo(lat, lng);
-  } catch(e) {}
-
-  // Análisis IA
-  let info;
-  try {
-    const resp = await fetch('https://api.anthropic.com/v1/messages', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json', 'x-api-key': CLAUDE_KEY, 'anthropic-version': '2023-06-01' },
-      body: JSON.stringify({
-        model: 'claude-sonnet-4-20250514',
-        max_tokens: 600,
-        messages: [{ role: 'user', content: [
-          { type: 'image', source: { type: 'base64', media_type: imgType, data: imgBase64 } },
-          { type: 'text', text: `Analizá esta foto de mascota y respondé SOLO con JSON válido sin backticks:
-{"especie":"Perro o Gato","raza":"raza o Mestizo - mezcla probable","color":"colores principales","tamanio":"Pequeño/Mediano/Grande","pelaje":"corto/largo/rizado/liso","edad":"cachorro/joven/adulto/mayor","collar":"descripción o Sin collar visible","caracteristicas":["hasta 4 rasgos distintivos"],"descripcion":"2 oraciones descriptivas precisas"}` }
-        ]}]
-      })
+async function analyzeWithAI(){
+  document.getElementById('ai-preview').classList.remove('hidden');
+  document.getElementById('ai-title').textContent='🤖 Analizando con IA...';
+  document.getElementById('ai-tags').innerHTML='';
+  try{
+    const res=await fetch('https://api.anthropic.com/v1/messages',{
+      method:'POST',
+      headers:{'Content-Type':'application/json','x-api-key':AI_KEY,'anthropic-version':'2023-06-01'},
+      body:JSON.stringify({model:'claude-sonnet-4-20250514',max_tokens:600,messages:[{role:'user',content:[
+        {type:'image',source:{type:'base64',media_type:imgType,data:imgB64}},
+        {type:'text',text:'Analizá esta foto de mascota y respondé SOLO con JSON sin backticks:\n{"especie":"Perro o Gato","raza":"raza o Mestizo - mezcla","color":"colores","tamanio":"Pequeño/Mediano/Grande","pelaje":"corto/largo/rizado/liso","edad":"cachorro/joven/adulto/mayor","collar":"descripción o Sin collar visible","caracteristicas":["hasta 4 rasgos"],"descripcion":"2 oraciones descriptivas"}'}
+      ]}]})
     });
-    const d = await resp.json();
-    info = JSON.parse(d.content.map(i=>i.text||'').join('').replace(/```json|```/g,'').trim());
-  } catch(e) {
-    hideLoader(); toast('❌ Error al analizar la foto. Intentá de nuevo.'); return;
-  }
+    const d=await res.json();
+    aiResult=JSON.parse(d.content.map(i=>i.text||'').join('').replace(/```json|```/g,'').trim());
+    document.getElementById('ai-title').textContent=`🤖 ${aiResult.especie} · ${aiResult.raza}`;
+    document.getElementById('ai-tags').innerHTML=[aiResult.tamanio,aiResult.color,aiResult.edad,aiResult.pelaje].filter(Boolean).map(t=>`<span class="ai-tag">${t}</span>`).join('');
+  }catch(e){document.getElementById('ai-title').textContent='No se pudo analizar — igual podés publicar';aiResult=null;}
+}
+function selectMode(m){
+  mode=m;
+  document.getElementById('mc-lost').className='mode-card'+(m==='perdido'?' sel-lost':'');
+  document.getElementById('mc-found').className='mode-card'+(m==='encontrado'?' sel-found':'');
+  checkReady();
+}
+function checkReady(){
+  const btn=document.getElementById('submit-btn');const ok=mode&&imgB64;btn.disabled=!ok;
+  if(ok){btn.className=`submit-btn ${mode==='perdido'?'btn-lost':'btn-found'}`;btn.textContent='Publicar y buscar coincidencias 🐾';}
+  else{btn.className='submit-btn btn-neutral';btn.textContent='Elegí el tipo y subí una foto';}
+}
 
-  updateLoader('Guardando reporte...', 'Subiendo foto y datos');
-
-  // Subir foto a Supabase Storage
-  const ext      = imgType.split('/')[1] || 'jpg';
-  const path     = `${currentUser.id}/${Date.now()}.${ext}`;
-  const blob     = await (await fetch(imgSrc)).blob();
-  let photoUrl   = null;
-  const { data: upData } = await sb.storage.from('fotos-mascotas').upload(path, blob, { contentType: imgType });
-  if (upData) {
-    const { data: urlData } = sb.storage.from('fotos-mascotas').getPublicUrl(path);
-    photoUrl = urlData?.publicUrl;
-  }
-
-  // Insertar reporte
-  const { data: rep, error } = await sb.from('reportes').insert({
-    user_id: currentUser.id,
-    tipo: currentMode,
-    especie: info.especie,
-    raza: info.raza,
-    color: info.color,
-    tamanio: info.tamanio,
-    pelaje: info.pelaje,
-    edad: info.edad,
-    collar: info.collar,
-    caracteristicas: info.caracteristicas,
-    descripcion: info.descripcion,
-    lat, lng,
-    ubicacion_texto: ubicacion,
-    radio_km: parseInt(document.getElementById('radio-in').value)
+// SUBMIT
+async function submitReport(){
+  if(!mode||!imgB64)return;
+  showLoader('Guardando reporte...','Subiendo foto y buscando coincidencias');
+  let lat=-34.603,lng=-58.381,ubi='Buenos Aires, AR';
+  try{const pos=await new Promise((res,rej)=>navigator.geolocation.getCurrentPosition(res,rej,{timeout:5000}));lat=pos.coords.latitude;lng=pos.coords.longitude;ubi=await reverseGeo(lat,lng);}catch(e){}
+  const wp=document.getElementById('wp-in').value.trim();
+  const info=aiResult||{especie:'Perro',raza:'Desconocido',color:'?',tamanio:'Mediano',pelaje:'corto',edad:'adulto',collar:'Sin collar visible',caracteristicas:[],descripcion:''};
+  let photoUrl=null;
+  const ext=imgType.split('/')[1]||'jpg';
+  const path=`${user?.id||'anon'}/${Date.now()}.${ext}`;
+  const blob=await(await fetch(imgSrc)).blob();
+  const {data:up}=await sb.storage.from('fotos-mascotas').upload(path,blob,{contentType:imgType});
+  if(up){const {data:u}=sb.storage.from('fotos-mascotas').getPublicUrl(path);photoUrl=u?.publicUrl;}
+  const {data:rep,error}=await sb.from('reportes').insert({
+    user_id:user?.id||null,tipo:mode,especie:info.especie,raza:info.raza,color:info.color,
+    tamanio:info.tamanio,pelaje:info.pelaje,edad:info.edad,collar:info.collar,
+    caracteristicas:info.caracteristicas,descripcion:info.descripcion,
+    lat,lng,ubicacion_texto:ubi,radio_km:parseInt(document.getElementById('radio-in').value),
+    whatsapp:wp||null
   }).select().single();
-
-  if (error) { hideLoader(); toast('❌ Error al guardar. Intentá de nuevo.'); return; }
-
-  // Insertar foto
-  if (photoUrl) {
-    await sb.from('fotos').insert({ reporte_id: rep.id, url: photoUrl, orden: 0 });
-  }
-
-  updateLoader('Buscando coincidencias...', 'Cruzando con reportes cercanos');
-  const matches = await findMatches(rep);
-  for (const m of matches) {
-    await sb.from('coincidencias').insert({ reporte_a: rep.id, reporte_b: m.id, score: m.score }).onConflict('reporte_a,reporte_b').ignore();
-  }
-
-  hideLoader();
-  loadFeed();
-  loadMapMarkers();
-  resetReportForm();
-  switchTab('feed', document.querySelectorAll('.tab')[0]);
-  toast('✅ Reporte publicado' + (matches.length ? ` · ${matches.length} coincidencia(s) encontrada(s)!` : ''));
-  if (matches.length) setTimeout(() => openDetail(rep.id), 600);
+  if(error){hideLoader();toast('❌ Error al guardar. Intentá de nuevo.');return;}
+  if(photoUrl)await sb.from('fotos').insert({reporte_id:rep.id,url:photoUrl,orden:0});
+  const {data:cercanos}=await sb.rpc('buscar_cercanos',{p_lat:lat,p_lng:lng,p_radio_km:rep.radio_km,p_tipo:mode==='perdido'?'encontrado':'perdido',p_especie:info.especie}).catch(()=>({data:[]}));
+  const matches=(cercanos||[]).map(r=>({...r,score:simScore(rep,r)})).filter(r=>r.score>20).slice(0,3);
+  for(const m of matches)await sb.from('coincidencias').insert({reporte_a:rep.id,reporte_b:m.id,score:m.score}).catch(()=>{});
+  hideLoader();resetForm();await loadFeed();loadMapMarkers();
+  goTab('feed',document.querySelectorAll('.tab')[0]);
+  toast(`✅ Publicado!${matches.length?' · '+matches.length+' coincidencia(s) 🎯':''}`);
+  if(matches.length)setTimeout(()=>openDetail(rep.id),500);
 }
 
-async function findMatches(report) {
-  const opposite = report.tipo === 'perdido' ? 'encontrado' : 'perdido';
-  const { data } = await sb.rpc('buscar_cercanos', {
-    p_lat: report.lat, p_lng: report.lng,
-    p_radio_km: report.radio_km,
-    p_tipo: opposite, p_especie: report.especie
-  });
-  if (!data) return [];
-  return data.map(r => ({ ...r, score: similarity(report, r) })).filter(r => r.score > 25).slice(0,3);
+function simScore(a,b){
+  let s=0;
+  if(a.tamanio===b.tamanio)s+=35;
+  const ac=(a.color||'').toLowerCase(),bc=(b.color||'').toLowerCase();
+  if(ac.split(' ').some(w=>w.length>2&&bc.includes(w)))s+=25;
+  const ar=(a.raza||'').toLowerCase().split(' ')[0],br=(b.raza||'').toLowerCase().split(' ')[0];
+  if(ar&&ar===br)s+=25;
+  if(a.pelaje===b.pelaje)s+=15;
+  return Math.min(s,99);
 }
 
-function similarity(a, b) {
-  let s = 0;
-  if (a.tamanio === b.tamanio) s += 35;
-  if (a.especie === b.especie) s += 20;
-  const ac = (a.color||'').toLowerCase(), bc = (b.color||'').toLowerCase();
-  if (ac.split(' ').some(w => bc.includes(w))) s += 25;
-  const ar = (a.raza||'').toLowerCase().split(' ')[0], br = (b.raza||'').toLowerCase().split(' ')[0];
-  if (ar === br) s += 20;
-  return Math.min(s, 99);
+function resetForm(){
+  mode=null;imgB64=null;imgSrc=null;aiResult=null;
+  document.getElementById('file-in').value='';
+  document.getElementById('mc-lost').className='mode-card';
+  document.getElementById('mc-found').className='mode-card';
+  const uz=document.getElementById('upload-zone');
+  uz.className='upload-zone';
+  uz.innerHTML='<div class="uz-icon">📷</div><div class="uz-title">Subí una foto de la mascota</div><div class="uz-sub">Tocá o arrastrá aquí · JPG, PNG, WEBP</div>';
+  uz.onclick=()=>document.getElementById('file-in').click();
+  document.getElementById('ai-preview').classList.add('hidden');
+  document.getElementById('wp-in').value='';
+  checkReady();
 }
 
-function resetReportForm() {
-  currentMode = null; imgBase64 = null; imgSrc = null;
-  document.getElementById('file-in').value = '';
-  document.getElementById('btn-lost').className = 'mode-btn';
-  document.getElementById('btn-found').className = 'mode-btn';
-  const dz = document.getElementById('drop-zone');
-  dz.className = 'drop-zone';
-  dz.innerHTML = `<div style="font-size:32px;margin-bottom:8px;">📷</div><div style="font-size:14px;font-weight:500;color:var(--bark);">Subí una foto de la mascota</div><div style="font-size:12px;color:var(--bark2);margin-top:4px;">Arrastrá o tocá para elegir</div>`;
-  dz.onclick = () => document.getElementById('file-in').click();
-  checkSubmitReady();
+// DETAIL
+async function openDetail(id){
+  const {data:r}=await sb.from('reportes').select('*,fotos(url,orden),usuarios(nombre)').eq('id',id).single();
+  if(!r)return;
+  const {data:coins}=await sb.from('coincidencias').select('*,rb:reporte_b(id,especie,raza,ubicacion_texto,created_at,fotos(url))').or(`reporte_a.eq.${id},reporte_b.eq.${id}`).eq('resuelto',false);
+  const foto=(r.fotos||[]).sort((a,b)=>a.orden-b.orden)[0];
+  const ml=(coins||[]).map(c=>c.rb).filter(Boolean);
+  const wp=r.whatsapp;
+  document.getElementById('detail-body').innerHTML=`
+    ${foto?`<img class="sheet-photo" src="${foto.url}">`:`<div class="sheet-photo-ph">${r.especie==='Gato'?'🐈':'🐕'}</div>`}
+    <div class="sheet-body">
+      <span class="sheet-badge ${r.tipo==='perdido'?'badge-lost':'badge-found'}">${r.tipo==='perdido'?'💔 Perdido':'🐾 Encontrado'}</span>
+      <div class="sheet-title">${r.especie}${r.raza?' · '+r.raza:''}</div>
+      <div class="sheet-loc">📍 ${r.ubicacion_texto||'Sin ubicación'} · ${timeAgo(r.created_at)}</div>
+      <div class="info-grid">
+        <div class="info-box"><div class="ib-label">Tamaño</div><div class="ib-val">${r.tamanio||'?'}</div></div>
+        <div class="info-box"><div class="ib-label">Color</div><div class="ib-val">${r.color||'?'}</div></div>
+        <div class="info-box"><div class="ib-label">Pelaje</div><div class="ib-val">${r.pelaje||'?'}</div></div>
+        <div class="info-box"><div class="ib-label">Edad</div><div class="ib-val">${r.edad||'?'}</div></div>
+      </div>
+      <div class="info-box" style="margin-bottom:1rem"><div class="ib-label">Collar / accesorios</div><div class="ib-val">${r.collar||'Sin collar visible'}</div></div>
+      ${(r.caracteristicas||[]).length?`<div class="tags">${r.caracteristicas.map(c=>`<span class="tag">${c}</span>`).join('')}</div>`:''}
+      ${r.descripcion?`<div class="sheet-desc">${r.descripcion}</div>`:''}
+      ${ml.length?`<div class="matches-box">
+        <div class="matches-title">🎯 Posibles coincidencias (${ml.length})</div>
+        ${ml.map(m=>{const mf=(m.fotos||[])[0];return `<div class="match-item" onclick="closeDetail();openDetail('${m.id}')">
+          <div class="match-thumb">${mf?`<img src="${mf.url}">`:(m.especie==='Gato'?'🐈':'🐕')}</div>
+          <div style="flex:1"><div style="font-size:13px;font-weight:500">${m.especie} · ${m.raza||''}</div><div style="font-size:11px;color:var(--bark2)">${m.ubicacion_texto||''} · ${timeAgo(m.created_at)}</div></div>
+        </div>`;}).join('')}
+      </div>`:''}
+      <div class="action-btns">
+        ${wp?`<button class="action-btn btn-wa" onclick="window.open('https://wa.me/${wp.replace(/\D/g,'')}?text=${encodeURIComponent('Hola! Vi tu reporte en MiMascota 🐾 sobre un '+r.especie+' '+r.tipo+'. ¿Podemos hablar?')}','_blank')">💬 Contactar por WhatsApp</button>`:''}
+        ${user&&r.user_id&&r.user_id!==user?.id?`<button class="action-btn btn-chat-a" onclick="startChat('${r.id}','${r.user_id}','${r.usuarios?.nombre||'Usuario'}')">💬 Enviar mensaje</button>`:''}
+        <button class="action-btn btn-share-a" onclick="shareR('${r.tipo}','${r.especie}','${r.raza||''}','${r.ubicacion_texto||''}')">📤 Compartir por WhatsApp</button>
+      </div>
+      ${r.usuarios?.nombre?`<div style="font-size:12px;color:var(--bark2);text-align:center;margin-top:.5rem">Reportado por ${r.usuarios.nombre}</div>`:''}
+    </div>`;
+  document.getElementById('detail-ov').classList.remove('hidden');
+}
+function closeDetail(){document.getElementById('detail-ov').classList.add('hidden');}
+function maybeClose(e,id){if(e.target.id===id)document.getElementById(id).classList.add('hidden');}
+function shareR(tipo,especie,raza,loc){
+  const txt=`${tipo==='perdido'?'💔 MASCOTA PERDIDA':'🐾 MASCOTA ENCONTRADA'}\n${especie}${raza?' · '+raza:''}\n📍 ${loc}\n\n¿La viste? Reportala en MiMascota 🐾`;
+  window.open(`https://wa.me/?text=${encodeURIComponent(txt)}`,'_blank');
 }
 
-// ══════════════════════════════════════════════
-// DETALLE
-// ══════════════════════════════════════════════
-async function openDetail(id) {
-  const { data: r } = await sb.from('reportes').select('*, fotos(url, orden), usuarios(nombre, email)').eq('id', id).single();
-  if (!r) return;
-
-  const { data: matches } = await sb.from('coincidencias')
-    .select('*, reporte_b_data:reporte_b(id, especie, raza, color, tamanio, ubicacion_texto, created_at, fotos(url))')
-    .or(`reporte_a.eq.${id},reporte_b.eq.${id}`)
-    .eq('resuelto', false).limit(3);
-
-  const foto = (r.fotos||[]).sort((a,b)=>a.orden-b.orden)[0];
-
-  const matchesHTML = (matches||[]).length ? `
-    <div class="match-section">
-      <div style="font-family:'Fraunces',serif;font-size:1rem;margin-bottom:.75rem;">🎯 Posibles coincidencias</div>
-      ${(matches||[]).map(m => {
-        const mr = m.reporte_b_data || {};
-        const mf = (mr.fotos||[])[0];
-        return `<div class="match-item" onclick="closeDetailBtn();openDetail('${mr.id}')">
-          <div class="match-thumb">${mf?`<img src="${mf.url}">`:(mr.especie==='Gato'?'🐈':'🐕')}</div>
-          <div style="flex:1;">
-            <div style="font-size:13px;font-weight:500;">${mr.especie||''} · ${mr.raza||''}</div>
-            <div style="font-size:11px;color:var(--bark2);">${mr.ubicacion_texto||''} · ${timeAgo(mr.created_at)}</div>
-          </div>
-          <div class="match-score">${m.score}% similar</div>
-        </div>`;
-      }).join('')}
-    </div>` : '';
-
-  document.getElementById('detail-content').innerHTML = `
-    ${foto ? `<img src="${foto.url}" style="width:100%;max-height:220px;object-fit:cover;border-radius:12px;margin-bottom:1rem;">` : `<div style="text-align:center;font-size:64px;margin-bottom:1rem;">${r.especie==='Gato'?'🐈':'🐕'}</div>`}
-    <span class="card-badge ${r.tipo==='perdido'?'lost-badge':'found-badge'}" style="position:static;display:inline-block;margin-bottom:.75rem;">${r.tipo==='perdido'?'💔 Perdido':'🐾 Encontrado'}</span>
-    <div class="sheet-title">${r.especie} · ${r.raza||'?'}</div>
-    <div style="font-size:13px;color:var(--bark2);margin-bottom:1rem;">📍 ${r.ubicacion_texto||'Sin ubicación'} · ${timeAgo(r.created_at)}</div>
-    <div class="info-grid">
-      <div class="info-box"><div class="il">Tamaño</div><div class="iv">${r.tamanio||'?'}</div></div>
-      <div class="info-box"><div class="il">Color</div><div class="iv">${r.color||'?'}</div></div>
-      <div class="info-box"><div class="il">Pelaje</div><div class="iv">${r.pelaje||'?'}</div></div>
-      <div class="info-box"><div class="il">Edad</div><div class="iv">${r.edad||'?'}</div></div>
-    </div>
-    <div class="info-box" style="margin-bottom:1rem;"><div class="il">Collar / accesorios</div><div class="iv">${r.collar||'?'}</div></div>
-    <div class="tag-row">${(r.caracteristicas||[]).map(c=>`<span class="tag">${c}</span>`).join('')}</div>
-    <div style="font-size:14px;line-height:1.6;margin-bottom:1rem;">${r.descripcion||''}</div>
-    ${matchesHTML}
-    ${r.user_id !== currentUser?.id ? `<button class="action-btn btn-chat" onclick="startChat('${r.id}','${r.user_id}','${r.usuarios?.nombre||'Usuario'}')">💬 Contactar al reportante</button>` : ''}
-    <button class="action-btn btn-share" onclick="shareReport('${r.id}','${r.especie}','${r.raza||''}','${r.ubicacion_texto||''}','${r.tipo}')">📤 Compartir por WhatsApp</button>
-  `;
-  document.getElementById('detail-overlay').classList.remove('hidden');
-}
-
-function closeDetail(e) { if (e.target.id==='detail-overlay') closeDetailBtn(); }
-function closeDetailBtn() { document.getElementById('detail-overlay').classList.add('hidden'); }
-
-function shareReport(id, especie, raza, loc, tipo) {
-  const txt = encodeURIComponent(`${tipo==='perdido'?'💔 MASCOTA PERDIDA':'🐾 MASCOTA ENCONTRADA'}\n${especie} · ${raza}\n📍 ${loc}\n\nVisto en MiMascota 🐾`);
-  window.open(`https://wa.me/?text=${txt}`, '_blank');
-}
-
-// ══════════════════════════════════════════════
 // CHAT
-// ══════════════════════════════════════════════
-async function loadChats() {
-  if (!currentUser) return;
-  const { data } = await sb.from('mensajes')
-    .select('*, de:de_user_id(nombre), para:para_user_id(nombre)')
-    .or(`de_user_id.eq.${currentUser.id},para_user_id.eq.${currentUser.id}`)
-    .order('created_at', { ascending: false });
-
-  const list = document.getElementById('chat-list');
-  const empty = document.getElementById('chat-empty');
-  if (!data?.length) { empty.classList.remove('hidden'); return; }
+async function loadChats(){
+  if(!user)return;
+  const {data}=await sb.from('mensajes').select('*,de:de_user_id(nombre),para:para_user_id(nombre)').or(`de_user_id.eq.${user.id},para_user_id.eq.${user.id}`).order('created_at',{ascending:false});
+  const wrap=document.getElementById('chat-wrap');
+  const empty=document.getElementById('chat-empty');
+  if(!data?.length){empty.classList.remove('hidden');return;}
   empty.classList.add('hidden');
-
-  // Agrupar por coincidencia
-  const chats = {};
-  data.forEach(m => {
-    if (!chats[m.coincidencia_id]) chats[m.coincidencia_id] = m;
-  });
-
-  list.innerHTML = Object.values(chats).map(m => {
-    const other = m.de_user_id === currentUser.id ? m.para : m.de;
-    return `<div class="chat-item" onclick="openChatRoom('${m.coincidencia_id}','${other?.nombre||'Usuario'}')">
-      <div class="chat-thumb">🐾</div>
-      <div class="chat-info">
-        <div class="chat-name">${other?.nombre||'Usuario'}</div>
-        <div class="chat-preview">${m.texto}</div>
-      </div>
-      <div style="display:flex;flex-direction:column;align-items:flex-end;gap:4px;">
-        <div class="chat-time">${timeAgo(m.created_at)}</div>
-        ${!m.leido && m.para_user_id===currentUser.id ? '<div class="unread-dot"></div>' : ''}
-      </div>
+  const seen={};
+  const uniq=(data||[]).filter(m=>{if(seen[m.coincidencia_id])return false;seen[m.coincidencia_id]=true;return true;});
+  wrap.innerHTML=uniq.map(m=>{
+    const other=m.de_user_id===user.id?m.para:m.de;
+    const unread=!m.leido&&m.para_user_id===user.id;
+    return `<div class="chat-item" onclick="openCR('${m.coincidencia_id}','${other?.nombre||'Usuario'}')">
+      <div class="chat-avatar">🐾</div>
+      <div class="chat-info"><div class="chat-name">${other?.nombre||'Usuario'}</div><div class="chat-preview">${m.texto}</div></div>
+      <div class="chat-right"><div class="chat-time">${timeAgo(m.created_at)}</div>${unread?'<div class="unread">!</div>':''}</div>
     </div>`;
   }).join('');
-  list.appendChild(document.getElementById('chat-empty'));
+  wrap.appendChild(empty);
 }
-
-async function startChat(reporteId, otroUserId, nombre) {
-  closeDetailBtn();
-  // Buscar o crear coincidencia
-  let { data: coin } = await sb.from('coincidencias')
-    .select('id').or(`reporte_a.eq.${reporteId},reporte_b.eq.${reporteId}`).limit(1).single();
-  if (!coin) {
-    const { data } = await sb.from('coincidencias').insert({ reporte_a: reporteId, reporte_b: reporteId, score: 0 }).select().single();
-    coin = data;
-  }
-  switchTab('chat', document.querySelectorAll('.tab')[3]);
-  openChatRoom(coin.id, nombre, otroUserId);
+async function startChat(repId,otroUserId,nombre){
+  if(!user){toast('Iniciá sesión para chatear');toggleAuth();return;}
+  closeDetail();
+  let {data:coin}=await sb.from('coincidencias').select('id').or(`reporte_a.eq.${repId},reporte_b.eq.${repId}`).limit(1).single().catch(()=>({data:null}));
+  if(!coin){const {data}=await sb.from('coincidencias').insert({reporte_a:repId,reporte_b:repId,score:0}).select().single();coin=data;}
+  goTab('chat',document.querySelectorAll('.tab')[3]);
+  openCR(coin.id,nombre);
 }
-
-async function openChatRoom(coincidenciaId, nombre, paraUserId) {
-  activeChatId = coincidenciaId;
-  document.getElementById('cr-name').textContent = nombre;
-  document.getElementById('cr-sub').textContent = 'En línea';
-  document.getElementById('cr-thumb').textContent = nombre[0]?.toUpperCase() || '?';
+async function openCR(cid,nombre){
+  activeChatId=cid;
+  document.getElementById('cr-name').textContent=nombre;
+  document.getElementById('cr-av').textContent=nombre[0]?.toUpperCase()||'?';
   document.getElementById('chat-room').classList.add('open');
-
-  await loadMessages(coincidenciaId);
-
-  // Realtime
-  if (chatChannel) sb.removeChannel(chatChannel);
-  chatChannel = sb.channel('msgs-' + coincidenciaId)
-    .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'mensajes', filter: `coincidencia_id=eq.${coincidenciaId}` },
-      payload => appendMsg(payload.new))
-    .subscribe();
+  const {data}=await sb.from('mensajes').select('*').eq('coincidencia_id',cid).order('created_at');
+  const box=document.getElementById('cr-msgs');box.innerHTML='';
+  (data||[]).forEach(m=>appendMsg(m,false));box.scrollTop=box.scrollHeight;
+  await sb.from('mensajes').update({leido:true}).eq('coincidencia_id',cid).eq('para_user_id',user?.id||'');
+  if(chatCh)sb.removeChannel(chatCh);
+  chatCh=sb.channel('c'+cid).on('postgres_changes',{event:'INSERT',schema:'public',table:'mensajes',filter:`coincidencia_id=eq.${cid}`},p=>appendMsg(p.new)).subscribe();
+}
+function closeCR(){document.getElementById('chat-room').classList.remove('open');if(chatCh){sb.removeChannel(chatCh);chatCh=null;}activeChatId=null;}
+function appendMsg(m,scroll=true){
+  const mine=m.de_user_id===user?.id;
+  const el=document.createElement('div');
+  el.innerHTML=`<div class="msg ${mine?'mine':'theirs'}">${m.texto}<div class="msg-time">${new Date(m.created_at).toLocaleTimeString('es-AR',{hour:'2-digit',minute:'2-digit'})}</div></div>`;
+  document.getElementById('cr-msgs').appendChild(el.firstElementChild);
+  if(scroll)document.getElementById('cr-msgs').scrollTop=99999;
+}
+async function sendMsg(){
+  if(!activeChatId||!user)return;
+  const inp=document.getElementById('msg-in');const txt=inp.value.trim();if(!txt)return;inp.value='';
+  await sb.from('mensajes').insert({coincidencia_id:activeChatId,de_user_id:user.id,para_user_id:user.id,texto:txt});
 }
 
-function closeChatRoom() {
-  document.getElementById('chat-room').classList.remove('open');
-  if (chatChannel) { sb.removeChannel(chatChannel); chatChannel = null; }
-  activeChatId = null;
-}
-
-async function loadMessages(coincidenciaId) {
-  const { data } = await sb.from('mensajes')
-    .select('*').eq('coincidencia_id', coincidenciaId).order('created_at');
-  const box = document.getElementById('chat-messages');
-  box.innerHTML = '';
-  (data||[]).forEach(m => appendMsg(m, false));
-  box.scrollTop = box.scrollHeight;
-  // Marcar como leídos
-  await sb.from('mensajes').update({ leido: true })
-    .eq('coincidencia_id', coincidenciaId).eq('para_user_id', currentUser.id);
-}
-
-function appendMsg(m, scroll=true) {
-  const mine = m.de_user_id === currentUser?.id;
-  const div  = document.createElement('div');
-  div.innerHTML = `<div class="msg ${mine?'mine':'theirs'}">
-    ${m.texto}
-    <div class="msg-time">${new Date(m.created_at).toLocaleTimeString('es-AR',{hour:'2-digit',minute:'2-digit'})}</div>
-  </div>`;
-  document.getElementById('chat-messages').appendChild(div.firstElementChild);
-  if (scroll) document.getElementById('chat-messages').scrollTop = 99999;
-}
-
-async function sendMsg() {
-  if (!activeChatId || !currentUser) return;
-  const input = document.getElementById('msg-input');
-  const txt   = input.value.trim();
-  if (!txt) return;
-  input.value = '';
-  await sb.from('mensajes').insert({
-    coincidencia_id: activeChatId,
-    de_user_id: currentUser.id,
-    para_user_id: currentUser.id, // simplificado — en producción buscar el otro user
-    texto: txt
-  });
-}
-
-// ══════════════════════════════════════════════
 // TABS
-// ══════════════════════════════════════════════
-function switchTab(name, btn) {
-  document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
-  document.querySelectorAll('.tab').forEach(b => b.classList.remove('active'));
-  document.getElementById('screen-' + name).classList.add('active');
+function goTab(name,btn){
+  document.querySelectorAll('.screen').forEach(s=>s.classList.remove('active'));
+  document.querySelectorAll('.tab').forEach(b=>b.classList.remove('active'));
+  document.getElementById('screen-'+name).classList.add('active');
   btn.classList.add('active');
-  if (name === 'map') { setTimeout(() => mapInstance?.invalidateSize(), 100); }
+  if(name==='map')setTimeout(()=>map?.invalidateSize(),100);
+  if(name==='chat'&&user)loadChats();
 }
 
-// ══════════════════════════════════════════════
 // HELPERS
-// ══════════════════════════════════════════════
-function timeAgo(ts) {
-  if (!ts) return '';
-  const h = Math.floor((Date.now() - new Date(ts)) / 3600000);
-  if (h < 1)  return 'Hace unos minutos';
-  if (h < 24) return `Hace ${h}h`;
-  const d = Math.floor(h/24);
-  return d === 1 ? 'Hace 1 día' : `Hace ${d} días`;
+function timeAgo(ts){
+  if(!ts)return'';const h=Math.floor((Date.now()-new Date(ts))/3600000);
+  if(h<1)return'Hace unos minutos';if(h<24)return`Hace ${h}h`;
+  const d=Math.floor(h/24);return d===1?'Hace 1 día':`Hace ${d} días`;
 }
-
-async function reverseGeo(lat, lng) {
-  try {
-    const r = await fetch(`https://nominatim.openstreetmap.org/reverse?lat=${lat}&lon=${lng}&format=json`);
-    const d = await r.json();
-    const a = d.address;
-    return [a.suburb||a.neighbourhood||a.city_district, a.city||a.town].filter(Boolean).join(', ') || 'Ubicación detectada';
-  } catch(e) { return 'Buenos Aires'; }
+async function reverseGeo(lat,lng){
+  try{const r=await fetch(`https://nominatim.openstreetmap.org/reverse?lat=${lat}&lon=${lng}&format=json`);const d=await r.json();const a=d.address;return[a.suburb||a.neighbourhood||a.city_district,a.city||a.town].filter(Boolean).join(', ')||'Ubicación detectada';}catch(e){return'Buenos Aires';}
 }
-
-function showLoader(txt='', sub='') {
-  document.getElementById('loader-txt').textContent = txt;
-  document.getElementById('loader-sub').textContent = sub;
-  document.getElementById('global-loader').classList.remove('hidden');
-}
-function updateLoader(txt, sub='') {
-  document.getElementById('loader-txt').textContent = txt;
-  document.getElementById('loader-sub').textContent = sub;
-}
-function hideLoader() { document.getElementById('global-loader').classList.add('hidden'); }
-
-function toast(msg) {
-  const t = document.createElement('div');
-  t.className = 'toast'; t.textContent = msg;
-  document.body.appendChild(t);
-  setTimeout(() => t.remove(), 3500);
-}
-
-// ══════════════════════════════════════════════
-// ARRANQUE
-// ══════════════════════════════════════════════
-(async () => {
-  const { data } = await sb.auth.getSession();
-  if (data?.session?.user) {
-    currentUser = data.session.user;
-    document.getElementById('auth-overlay').classList.add('hidden');
-    initApp();
-  }
-})();
+function showLoader(t='',s=''){document.getElementById('loader-title').textContent=t;document.getElementById('loader-sub').textContent=s;document.getElementById('loader').classList.remove('hidden');}
+function hideLoader(){document.getElementById('loader').classList.add('hidden');}
+function toast(msg){const t=document.createElement('div');t.className='toast';t.textContent=msg;document.body.appendChild(t);setTimeout(()=>t.remove(),3500);}
 </script>
 </body>
 </html>
